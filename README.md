@@ -19,7 +19,11 @@
 
 1. Download **`Solis-1.2.0-macOS-arm64.dmg`** (or `.zip`) from [**GitHub Releases**](https://github.com/tugayoktayokay/solis/releases/latest).
 2. Open the `.dmg` and drag **Solis.app** into **Applications**.
-3. Launch **Solis** from Applications (first launch on unsigned builds: right-click → **Open**).
+3. Because this free open-source build is ad-hoc signed (not Apple notarized), macOS Gatekeeper will warn on first launch. Clear quarantine once:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Solis.app
+   ```
+   Or go to **System Settings → Privacy & Security → Open Anyway**.
 
 ## Why Solis?
 
