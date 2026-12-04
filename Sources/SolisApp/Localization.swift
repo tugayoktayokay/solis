@@ -64,8 +64,8 @@ struct L10n {
 
     var aboutSubtitle: String {
         isTurkish
-            ? "DisplayLink, 144Hz ve Apple Silicon uyumlu, ultra hafif açık kaynak göz koruma ve mavi ışık filtresi."
-            : "Ultra-lightweight open-source eye-care & blue-light filter for DisplayLink, 144Hz, and Apple Silicon."
+            ? "DisplayLink ve Apple Silicon uyumlu, ultra hafif açık kaynak göz koruma ve mavi ışık filtresi."
+            : "Ultra-lightweight open-source eye-care & blue-light filter for DisplayLink and Apple Silicon."
     }
     var versionLabel: String { isTurkish ? "Sürüm" : "Version" }
     var authorLabel: String { isTurkish ? "Geliştirici" : "Author" }

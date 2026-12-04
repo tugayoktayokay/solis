@@ -2,5 +2,6 @@
 .swiftpm/
 build/
 dist/
+assets/AppIcon.iconset/
 *.app
 .DS_Store

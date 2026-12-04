@@ -1,57 +1,71 @@
+<p align="center">
+  <img src="assets/hero-banner.png" alt="Solis — macOS Eye Care & Blue-Light Filter" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/tugayoktayokay/solis/releases/latest">
+    <img src="https://img.shields.io/github/v/release/tugayoktayokay/solis?style=for-the-badge&color=ff9234&label=Download" alt="Download Latest Release" />
+  </a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-1c1c1e?style=for-the-badge&logo=apple" alt="macOS 13+" />
+  <img src="https://img.shields.io/badge/Swift-Native-f05138?style=for-the-badge&logo=swift&logoColor=white" alt="Native Swift" />
+  <img src="https://img.shields.io/badge/License-MIT-34c759?style=for-the-badge" alt="MIT License" />
+</p>
+
 # Solis
 
-**Ultra-lightweight, open-source macOS eye-care & blue-light filter — built natively in Swift for DisplayLink, multi-monitor 144Hz, and Apple Silicon.**
+**Solis** is an ultra-lightweight, open-source macOS eye-care and blue-light filter built natively in Swift — designed to work reliably on **every** display, including **DisplayLink docks**, external monitors, and **Apple Silicon** Macs.
 
-macOS Night Shift does not work on DisplayLink monitors, and gamma-table apps like f.lux break on DisplayLink virtual pipes and newer macOS releases. **Solis** solves this with a zero-dependency native Swift architecture that works identically across **every** connected display with ~0.0% idle CPU.
+## Download & Install
+
+1. Download **`Solis-1.2.0-macOS-arm64.dmg`** (or `.zip`) from [**GitHub Releases**](https://github.com/tugayoktayokay/solis/releases/latest).
+2. Open the `.dmg` and drag **Solis.app** into **Applications**.
+3. Launch **Solis** from Applications (first launch on unsigned builds: right-click → **Open**).
 
 ## Why Solis?
 
-| Feature | Night Shift | f.lux | **Solis** |
+macOS Night Shift does not work on **DisplayLink** virtual displays, and most open-source alternatives rely solely on `CGSetDisplayTransferByTable` gamma LUTs. **Solis** solves this with a GPU-accelerated, click-through overlay engine alongside an optional hardware gamma backend — with **0.0% idle CPU** and a lazy popover architecture that frees UI memory when closed.
+
+| Feature | macOS Night Shift | f.lux | **Solis** |
 |---|:---:|:---:|:---:|
-| Works on **DisplayLink** monitors | ❌ | ❌ / unreliable | ✅ |
-| Works on **144Hz / multi-monitor** | ✅ (native only) | ⚠️ | ✅ |
-| Extra software **dimming** below min brightness | ❌ | ✅ | ✅ |
-| Warmer than 2700K (down to **1800K**) | ❌ | ✅ | ✅ |
-| **Hide tint from screenshots** & screen sharing | ❌ | ❌ | ✅ |
-| **Zero external dependencies** (pure Swift) | — | Closed source | ✅ MIT |
-| **No location permission required** (NOAA solar) | ⚠️ | ⚠️ | ✅ |
-| Optional **20-20-20** eye-break reminder | ❌ | ❌ | ✅ |
+| Works on **DisplayLink** displays | ❌ | ❌ / Unreliable | ✅ |
+| Hide warm tint from screenshots (`sharingType = .none`) | ❌ | ❌ | ✅ |
+| Per-display independent toggle | ❌ | ❌ | ✅ |
+| App-aware auto-pause (Figma, Photoshop, Photos…) | ❌ | ⚠️ | ✅ |
+| Extra dimming + candle mode down to `1800K` | ❌ (`2700K` min) | ✅ | ✅ |
+| Zero-permission NOAA solar schedule (timezone-based) | ⚠️ | ⚠️ | ✅ |
+| Optional 20-20-20 eye-break reminder | ❌ | ❌ | ✅ |
+| Turkish / English / System language | ✅ | ❌ | ✅ |
+| Open-source (MIT) & zero external dependencies | ❌ | ❌ | ✅ |
 
-## Features
+## Highlights
 
-- **Dual Rendering Engine:**
-  - **Overlay (Default):** Hardware-composited, click-through (`ignoresMouseEvents`), all-Spaces `NSWindow` (`CALayer` GPU tint) per display. Guaranteed to work on DisplayLink, 144Hz monitors, and Apple Silicon without touching ColorSync profiles.
-  - **Hardware Gamma:** Optional `CGSetDisplayTransferByTable` backend for native GPU monitors.
-- **Ultra-Low Idle RAM & CPU:** Lazy SwiftUI popover hosting (released when closed) + event-driven observers + App Nap-friendly timers (**0.0% idle CPU**).
-- **Per-Display Toggle:** Independently enable/disable filtering per monitor (e.g. warm filter on your coding display, color-true on your design display).
-- **App-Aware Color-True Auto-Pause:** Automatically pauses warm tint in Figma, Photoshop, Lightroom, Photos, or DaVinci Resolve (plus one-click exclude for any active app).
-- **NOAA Solar Schedule:** Smoothstep transition from daytime warmth (`+3°`) to civil twilight (`-6°`) using your system time zone — no GPS prompts, zero telemetry.
-- **Screenshot-Safe:** Uses `NSWindow.SharingType.none` so screenshots and screen recordings stay color-accurate.
-- **Developer Profiles & Quick Controls:** `True (6500K)`, `Code (4600K)`, `Sunset (3200K)`, `Candle (1900K)`, right-click menu bar icon to pause/resume, and live CLI control (`--preset`, `--kelvin`, `--dim`, `--mode`).
-## Build & Install
+- **Lazy Low-RAM Architecture:** SwiftUI popover is created on click and released immediately on close. Idle CPU stays at **0.0%**.
+- **Per-Display Control:** Keep warm eye protection on your reading/coding display while leaving your design monitor in true color.
+- **App-Aware Auto-Pause:** Automatically pauses tint in color-critical apps (Figma, Photoshop, Lightroom, Photos, DaVinci Resolve) and resumes when you switch back.
+- **Quick Controls:** Right-click the menu bar icon to instantly pause/resume without opening the popover.
+- **Profiles:** One-click presets for **True (`6500K`)**, **Code (`4600K`)**, **Sunset (`3200K`)**, and **Candle (`1900K`)**.
 
-Requires macOS 13+ and Swift 6+ (Xcode Command Line Tools).
+## CLI Control
+
+```bash
+/Applications/Solis.app/Contents/MacOS/Solis --status
+/Applications/Solis.app/Contents/MacOS/Solis --preset code
+/Applications/Solis.app/Contents/MacOS/Solis --kelvin 3200 --dim 12
+/Applications/Solis.app/Contents/MacOS/Solis --mode auto
+/Applications/Solis.app/Contents/MacOS/Solis --mode off
+```
+
+## Build from Source
+
+Requires macOS 13+ and Swift 5.9+ (Xcode Command Line Tools).
 
 ```bash
 git clone https://github.com/tugayoktayokay/solis.git
 cd solis
 swift test
-./scripts/build-app.sh --install
-open /Applications/Solis.app
+./scripts/build-app.sh --install --release
 ```
-
-## CLI Usage
-
-```bash
-/Applications/Solis.app/Contents/MacOS/Solis --status
-```
-
-## Architecture
-
-- `Sources/SolisCore` — Pure, unit-tested Swift library (`ColorTemperature`, `SolarCalculator`, `ScheduleEngine`, `SettingsStore`)
-- `Sources/SolisApp` — Lightweight AppKit + SwiftUI menu bar app (`OverlayEngine`, `GammaEngine`, `DisplayController`, `PopoverView`)
-- `Tests/SolisCoreTests` — XCTest suite covering Planckian color curve, NOAA solar elevation, scheduling, and persistence
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT License — see [LICENSE](LICENSE).
