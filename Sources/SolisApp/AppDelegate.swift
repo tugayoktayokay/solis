@@ -19,12 +19,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
 
         popover.behavior = .transient
-        popover.contentViewController = NSHostingController(
+        popover.animates = true
+        let hostingController = NSHostingController(
             rootView: PopoverView(controller: controller) { [weak self] in
                 self?.controller.shutdown()
                 NSApp.terminate(nil)
             }
         )
+        hostingController.sizingOptions = .preferredContentSize
+        popover.contentViewController = hostingController
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -37,6 +40,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             popover.performClose(sender)
         } else {
             controller.refreshNow()
+            if let hosting = popover.contentViewController {
+                hosting.view.layoutSubtreeIfNeeded()
+                let fitting = hosting.view.fittingSize
+                popover.contentSize = NSSize(width: 310, height: max(fitting.height, 340))
+            }
+            NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }

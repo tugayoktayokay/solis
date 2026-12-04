@@ -26,6 +26,18 @@ struct PopoverView: View {
         }
         .padding(14)
         .frame(width: 310)
+        .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private func formatKelvin(_ value: Double) -> String {
+        "\(Int((value / 50.0).rounded() * 50))K"
+    }
+
+    private func roundedBinding(_ source: Binding<Double>, step: Double) -> Binding<Double> {
+        Binding(
+            get: { source.wrappedValue },
+            set: { source.wrappedValue = ($0 / step).rounded() * step }
+        )
     }
 
     private var headerSection: some View {
@@ -37,7 +49,7 @@ struct PopoverView: View {
                     Text("Solis")
                         .font(.headline)
                 }
-                Text("\(controller.activeState.phaseLabel) • \(Int(controller.activeState.kelvin))K • Dim \(Int(controller.activeState.dimming * 100))%")
+                Text("\(controller.activeState.phaseLabel) • \(formatKelvin(controller.activeState.kelvin)) • Dim \(Int(controller.activeState.dimming * 100))%")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -69,11 +81,11 @@ struct PopoverView: View {
                         Text("Night Warmth")
                             .font(.caption)
                         Spacer()
-                        Text("\(Int(controller.settings.nightKelvin))K")
+                        Text(formatKelvin(controller.settings.nightKelvin))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    Slider(value: $controller.settings.nightKelvin, in: 1800...6500, step: 100)
+                    Slider(value: roundedBinding($controller.settings.nightKelvin, step: 100), in: 1800...6500)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -85,7 +97,7 @@ struct PopoverView: View {
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    Slider(value: $controller.settings.nightDimming, in: 0...0.60, step: 0.02)
+                    Slider(value: roundedBinding($controller.settings.nightDimming, step: 0.02), in: 0...0.60)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 4) {
@@ -93,11 +105,11 @@ struct PopoverView: View {
                         Text("Color Temperature")
                             .font(.caption)
                         Spacer()
-                        Text("\(Int(controller.settings.manualKelvin))K")
+                        Text(formatKelvin(controller.settings.manualKelvin))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    Slider(value: $controller.settings.manualKelvin, in: 1800...6500, step: 100)
+                    Slider(value: roundedBinding($controller.settings.manualKelvin, step: 100), in: 1800...6500)
                         .disabled(controller.settings.mode == .off)
                 }
 
@@ -110,7 +122,7 @@ struct PopoverView: View {
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    Slider(value: $controller.settings.manualDimming, in: 0...0.60, step: 0.02)
+                    Slider(value: roundedBinding($controller.settings.manualDimming, step: 0.02), in: 0...0.60)
                         .disabled(controller.settings.mode == .off)
                 }
             }
