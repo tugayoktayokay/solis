@@ -19,35 +19,44 @@ struct PopoverView: View {
     }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
             if showAbout {
-                aboutSection
+                ScrollView {
+                    aboutSection
+                        .padding(14)
+                }
             } else {
-                mainSection
-            }
-        }
-        .padding(14)
-        .frame(width: 326)
-        .fixedSize(horizontal: true, vertical: true)
-    }
-
-    private var mainSection: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            headerSection
-            UpdateBannerView(isTurkish: l10n.isTurkish)
-            Divider()
-            modeSection
-            sliderSection
-            presetSection
-            if controller.connectedDisplays.count > 1 {
+                headerSection
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
+                    .padding(.bottom, 10)
+                UpdateBannerView(isTurkish: l10n.isTurkish)
                 Divider()
-                displayToggleSection
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 11) {
+                        modeSection
+                        sliderSection
+                        presetSection
+                        if controller.connectedDisplays.count > 1 {
+                            Divider()
+                            displayToggleSection
+                        }
+                        Divider()
+                        optionsSection
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                }
+                Divider()
+                footerSection
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
             }
-            Divider()
-            optionsSection
-            Divider()
-            footerSection
         }
+        .frame(width: 356)
+        .frame(minHeight: 400, maxHeight: 560)
+        .background(.thickMaterial)
+        .scrollIndicators(.hidden)
     }
 
     private var aboutSection: some View {
@@ -148,25 +157,29 @@ struct PopoverView: View {
     }
 
     private var headerSection: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Image(systemName: "sun.horizon.fill")
-                        .foregroundStyle(.orange)
-                    Text("Solis")
-                        .font(.headline)
-                }
+        HStack(spacing: 8) {
+            Image(systemName: "sun.horizon.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(Color.orange.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Solis")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.primary)
                 Text("\(l10n.localizedPhase(controller.activeState.phaseLabel)) • \(formatKelvin(controller.activeState.kelvin)) • \(l10n.dimShort) \(Int(controller.activeState.dimming * 100))%")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.primary.opacity(0.7))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            Spacer()
+            Spacer(minLength: 4)
             Text("\(controller.connectedDisplays.count) \(l10n.displaysShort)")
-                .font(.caption2)
-                .padding(.horizontal, 6)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.primary.opacity(0.88))
+                .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(.quaternary)
-                .clipShape(Capsule())
+                .background(Color.primary.opacity(0.10), in: Capsule())
         }
     }
 
@@ -260,9 +273,9 @@ struct PopoverView: View {
     private var presetSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(l10n.profiles)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 6) {
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(.primary.opacity(0.7))
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 presetButton(l10n.presetTrue, kelvin: 6500, dim: 0.0)
                 presetButton(l10n.presetCode, kelvin: 4600, dim: 0.04)
                 presetButton(l10n.presetSunset, kelvin: 3200, dim: 0.12)
@@ -272,97 +285,151 @@ struct PopoverView: View {
     }
 
     private func presetButton(_ title: String, kelvin: Double, dim: Double) -> some View {
-        Button(title) {
+        let isActive = controller.settings.mode == .manual
+            && abs(controller.settings.manualKelvin - kelvin) < 120
+            && abs(controller.settings.manualDimming - dim) < 0.03
+        return Button {
             controller.applyPreset(kelvin: kelvin, dimming: dim)
+        } label: {
+            Text(title)
+                .font(.system(size: 11, weight: isActive ? .semibold : .medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+                .foregroundStyle(isActive ? Color.white : Color.primary.opacity(0.9))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 4)
+                .background(isActive ? AnyShapeStyle(Color.orange.gradient) : AnyShapeStyle(Color.primary.opacity(0.09)))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(isActive ? Color.white.opacity(0.2) : Color.primary.opacity(0.13), lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
     }
 
     private var displayToggleSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(l10n.perDisplayFilter)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 6) {
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(.primary.opacity(0.7))
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 135), spacing: 6)], spacing: 6) {
                 ForEach(controller.connectedDisplays) { disp in
                     let enabled = controller.isDisplayEnabled(disp.id)
                     Button {
                         controller.toggleDisplay(disp.id)
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 5) {
                             Image(systemName: enabled ? "display" : "eye.slash")
+                                .font(.system(size: 10.5, weight: .semibold))
                             Text(disp.name)
+                                .font(.system(size: 11, weight: .medium))
                                 .lineLimit(1)
+                                .truncationMode(.tail)
                         }
-                        .font(.caption2)
+                        .foregroundStyle(enabled ? Color.white : Color.primary.opacity(0.75))
                         .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .background(enabled ? AnyShapeStyle(Color.orange.gradient) : AnyShapeStyle(Color.primary.opacity(0.08)))
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                     }
-                    .buttonStyle(.bordered)
-                    .tint(enabled ? .orange : .secondary)
-                    .controlSize(.small)
+                    .buttonStyle(.plain)
                 }
             }
         }
     }
 
     private var optionsSection: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Picker(l10n.engine, selection: $controller.settings.backend) {
-                Text(l10n.engineOverlay).tag(RenderBackend.overlay)
-                Text(l10n.engineGamma).tag(RenderBackend.gamma)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(l10n.engine)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.primary.opacity(0.85))
+                Spacer()
+                Picker("", selection: $controller.settings.backend) {
+                    Text(l10n.engineOverlay).tag(RenderBackend.overlay)
+                    Text(l10n.engineGamma).tag(RenderBackend.gamma)
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .controlSize(.small)
+                .frame(maxWidth: 190)
             }
-            .pickerStyle(.menu)
-            .font(.caption)
 
-            Picker(l10n.languageLabel, selection: $controller.settings.language) {
-                Text(l10n.langSystem).tag(AppLanguage.system)
-                Text("Türkçe").tag(AppLanguage.tr)
-                Text("English").tag(AppLanguage.en)
+            HStack {
+                Text(l10n.languageLabel)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.primary.opacity(0.85))
+                Spacer()
+                Picker("", selection: $controller.settings.language) {
+                    Text(l10n.langSystem).tag(AppLanguage.system)
+                    Text("Türkçe").tag(AppLanguage.tr)
+                    Text("English").tag(AppLanguage.en)
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .controlSize(.small)
+                .frame(maxWidth: 130)
             }
-            .pickerStyle(.menu)
-            .font(.caption)
 
             Toggle(l10n.autoPauseApps, isOn: $controller.settings.appAwarePauseEnabled)
-                .font(.caption)
+                .font(.system(size: 11.5))
 
             if let appName = controller.frontmostAppName,
                controller.settings.appAwarePauseEnabled {
-                Button(controller.isFrontmostAppExcluded ? l10n.reenableForApp(appName) : l10n.disableForApp(appName)) {
+                Button {
                     controller.toggleFrontmostAppExclusion()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: controller.isFrontmostAppExcluded ? "checkmark.circle.fill" : "pause.circle")
+                            .font(.system(size: 10.5))
+                        Text(controller.isFrontmostAppExcluded ? l10n.reenableForApp(appName) : l10n.disableForApp(appName))
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Color.orange.opacity(0.22), in: Capsule())
                 }
-                .buttonStyle(.link)
-                .font(.caption2)
+                .buttonStyle(.plain)
             }
 
             Toggle(l10n.hideFromScreenshots, isOn: $controller.settings.hideFromScreenshots)
-                .font(.caption)
+                .font(.system(size: 11.5))
 
             Toggle(l10n.breakReminder, isOn: $controller.settings.breakReminderEnabled)
-                .font(.caption)
+                .font(.system(size: 11.5))
         }
     }
 
     private var footerSection: some View {
-        HStack(spacing: 6) {
-            if isPaused {
-                Button(l10n.resume) {
+        HStack(spacing: 8) {
+            Button {
+                if isPaused {
                     controller.resumeNow()
-                }
-                .controlSize(.small)
-            } else {
-                Button(l10n.pause1h) {
+                } else {
                     controller.pauseForOneHour()
                 }
-                .controlSize(.small)
+            } label: {
+                Text(isPaused ? l10n.resume : l10n.pause1h)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(isPaused ? Color.white : Color.primary.opacity(0.9))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(isPaused ? AnyShapeStyle(Color.orange.gradient) : AnyShapeStyle(Color.primary.opacity(0.10)))
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
+            .buttonStyle(.plain)
 
             Spacer()
 
             Text(String(format: "%@ %.1f°", l10n.sunLabel, controller.activeState.solarElevation))
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .font(.system(size: 10.5, design: .monospaced))
+                .foregroundStyle(.primary.opacity(0.68))
 
             Spacer()
 
@@ -370,14 +437,23 @@ struct PopoverView: View {
                 showAbout = true
             } label: {
                 Image(systemName: "info.circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.primary.opacity(0.78))
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
             .help(l10n.about)
 
-            Button(l10n.quit) {
+            Button {
                 onQuit()
+            } label: {
+                Text(l10n.quit)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.primary.opacity(0.85))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4.5)
+                    .background(Color.primary.opacity(0.09), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
-            .controlSize(.small)
+            .buttonStyle(.plain)
         }
     }
 }

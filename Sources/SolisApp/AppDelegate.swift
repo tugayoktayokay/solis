@@ -71,7 +71,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.contentViewController = hostingController
             hostingController.view.layoutSubtreeIfNeeded()
             let fitting = hostingController.view.fittingSize
-            popover.contentSize = NSSize(width: 320, height: max(fitting.height, 360))
+            let maxH = min(max(fitting.height, 400), 580)
+            popover.contentSize = NSSize(width: 356, height: maxH)
 
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
