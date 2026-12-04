@@ -86,6 +86,9 @@ struct PopoverView: View {
                             .foregroundStyle(.secondary)
                     }
                     Slider(value: roundedBinding($controller.settings.nightKelvin, step: 100), in: 1800...6500)
+                        .onChange(of: controller.settings.nightKelvin) { _ in
+                            controller.previewNightSettings()
+                        }
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -98,6 +101,9 @@ struct PopoverView: View {
                             .foregroundStyle(.secondary)
                     }
                     Slider(value: roundedBinding($controller.settings.nightDimming, step: 0.02), in: 0...0.60)
+                        .onChange(of: controller.settings.nightDimming) { _ in
+                            controller.previewNightSettings()
+                        }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 4) {

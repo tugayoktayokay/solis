@@ -14,12 +14,14 @@ final class DisplayController: ObservableObject {
     }
     @Published private(set) var activeState: TargetDisplayState
     @Published private(set) var connectedDisplayCount: Int = NSScreen.screens.count
+    @Published private(set) var isPreviewingNight: Bool = false
 
     private let store: SettingsStore
     private let overlayEngine = OverlayEngine()
     private let gammaEngine = GammaEngine()
     private var tickTimer: Timer?
     private var breakTimer: Timer?
+    private var previewResetTimer: Timer?
     private var screenObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
 
@@ -41,7 +43,18 @@ final class DisplayController: ObservableObject {
             return
         }
 
-        let target = ScheduleEngine.evaluate(settings: settings, now: now)
+        let evaluated = ScheduleEngine.evaluate(settings: settings, now: now)
+        let target: TargetDisplayState
+        if isPreviewingNight && settings.mode == .auto {
+            target = TargetDisplayState(
+                kelvin: settings.nightKelvin,
+                dimming: settings.nightDimming,
+                solarElevation: evaluated.solarElevation,
+                phaseLabel: "Preview"
+            )
+        } else {
+            target = evaluated
+        }
         activeState = target
         connectedDisplayCount = NSScreen.screens.count
 
@@ -56,7 +69,21 @@ final class DisplayController: ObservableObject {
         }
     }
 
+    func previewNightSettings(holdSeconds: TimeInterval = 3.0) {
+        isPreviewingNight = true
+        refreshNow()
+        previewResetTimer?.invalidate()
+        previewResetTimer = Timer.scheduledTimer(withTimeInterval: holdSeconds, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                self?.isPreviewingNight = false
+                self?.refreshNow()
+            }
+        }
+    }
+
     func applyPreset(kelvin: Double, dimming: Double) {
+        isPreviewingNight = false
+        previewResetTimer?.invalidate()
         settings.pausedUntil = nil
         settings.mode = .manual
         settings.manualKelvin = kelvin
@@ -77,6 +104,7 @@ final class DisplayController: ObservableObject {
     func shutdown() {
         tickTimer?.invalidate()
         breakTimer?.invalidate()
+        previewResetTimer?.invalidate()
         if let screenObserver {
             NotificationCenter.default.removeObserver(screenObserver)
         }

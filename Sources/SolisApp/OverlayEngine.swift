@@ -26,22 +26,29 @@ final class OverlayEngine {
             guard let id = displayID(for: screen) else { continue }
             activeIDs.insert(id)
 
-            let win = windows[id] ?? createOverlayWindow(for: screen)
+            let win = windows[id] ?? createOverlayWindow(frame: screen.frame)
             windows[id] = win
 
             if win.frame != screen.frame {
-                win.setFrame(screen.frame, display: false)
+                win.setFrame(screen.frame, display: true)
             }
             win.sharingType = hideFromScreenshots ? .none : .readOnly
-            win.backgroundColor = NSColor(
-                calibratedRed: tint.red,
+
+            let cgColor = NSColor(
+                srgbRed: tint.red,
                 green: tint.green,
                 blue: tint.blue,
                 alpha: tint.alpha
-            )
-            if !win.isVisible {
-                win.orderFrontRegardless()
+            ).cgColor
+
+            if let contentView = win.contentView {
+                contentView.wantsLayer = true
+                contentView.layer?.backgroundColor = cgColor
             }
+            win.backgroundColor = .clear
+            win.alphaValue = 1.0
+            win.orderFrontRegardless()
+            win.displayIfNeeded()
         }
 
         // Clean up windows for disconnected displays.
@@ -69,14 +76,16 @@ final class OverlayEngine {
         windows.removeAll()
     }
 
-    private func createOverlayWindow(for screen: NSScreen) -> NSWindow {
+    private func createOverlayWindow(frame: NSRect) -> NSWindow {
+        // Pass screen: nil so AppKit does not double-offset secondary display origins.
         let win = NSWindow(
-            contentRect: screen.frame,
+            contentRect: frame,
             styleMask: [.borderless],
             backing: .buffered,
             defer: false,
-            screen: screen
+            screen: nil
         )
+        win.setFrame(frame, display: false)
         win.isOpaque = false
         win.hasShadow = false
         win.ignoresMouseEvents = true
@@ -89,6 +98,11 @@ final class OverlayEngine {
             .fullScreenAuxiliary
         ]
         win.backgroundColor = .clear
+        let view = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        view.autoresizingMask = [.width, .height]
+        view.wantsLayer = true
+        view.layer?.backgroundColor = NSColor.clear.cgColor
+        win.contentView = view
         win.sharingType = hideFromScreenshots ? .none : .readOnly
         return win
     }
