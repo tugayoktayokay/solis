@@ -1,0 +1,188 @@
+import SolisCore
+import SwiftUI
+
+struct PopoverView: View {
+    @ObservedObject var controller: DisplayController
+    let onQuit: () -> Void
+
+    private var isPaused: Bool {
+        if let until = controller.settings.pausedUntil {
+            return until > Date()
+        }
+        return false
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            headerSection
+            Divider()
+            modeSection
+            sliderSection
+            presetSection
+            Divider()
+            optionsSection
+            Divider()
+            footerSection
+        }
+        .padding(14)
+        .frame(width: 310)
+    }
+
+    private var headerSection: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Image(systemName: "sun.horizon.fill")
+                        .foregroundStyle(.orange)
+                    Text("Solis")
+                        .font(.headline)
+                }
+                Text("\(controller.activeState.phaseLabel) • \(Int(controller.activeState.kelvin))K • Dim \(Int(controller.activeState.dimming * 100))%")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text("\(controller.connectedDisplayCount) disp")
+                .font(.caption2)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(.quaternary)
+                .clipShape(Capsule())
+        }
+    }
+
+    private var modeSection: some View {
+        Picker("Mode", selection: $controller.settings.mode) {
+            Text("Auto").tag(SolisMode.auto)
+            Text("Manual").tag(SolisMode.manual)
+            Text("Off").tag(SolisMode.off)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
+
+    private var sliderSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if controller.settings.mode == .auto {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Night Warmth")
+                            .font(.caption)
+                        Spacer()
+                        Text("\(Int(controller.settings.nightKelvin))K")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: $controller.settings.nightKelvin, in: 1800...6500, step: 100)
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Night Dimming")
+                            .font(.caption)
+                        Spacer()
+                        Text("\(Int(controller.settings.nightDimming * 100))%")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: $controller.settings.nightDimming, in: 0...0.60, step: 0.02)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Color Temperature")
+                            .font(.caption)
+                        Spacer()
+                        Text("\(Int(controller.settings.manualKelvin))K")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: $controller.settings.manualKelvin, in: 1800...6500, step: 100)
+                        .disabled(controller.settings.mode == .off)
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Dimming")
+                            .font(.caption)
+                        Spacer()
+                        Text("\(Int(controller.settings.manualDimming * 100))%")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: $controller.settings.manualDimming, in: 0...0.60, step: 0.02)
+                        .disabled(controller.settings.mode == .off)
+                }
+            }
+        }
+    }
+
+    private var presetSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Quick Presets")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                presetButton("Day", kelvin: 6500, dim: 0.0)
+                presetButton("Read", kelvin: 4200, dim: 0.05)
+                presetButton("Sunset", kelvin: 3200, dim: 0.12)
+                presetButton("Candle", kelvin: 2000, dim: 0.25)
+            }
+        }
+    }
+
+    private func presetButton(_ title: String, kelvin: Double, dim: Double) -> some View {
+        Button(title) {
+            controller.applyPreset(kelvin: kelvin, dimming: dim)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var optionsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker("Engine", selection: $controller.settings.backend) {
+                Text("Overlay (DisplayLink)").tag(RenderBackend.overlay)
+                Text("Hardware Gamma").tag(RenderBackend.gamma)
+            }
+            .pickerStyle(.menu)
+            .font(.caption)
+
+            Toggle("Hide tint from screenshots", isOn: $controller.settings.hideFromScreenshots)
+                .font(.caption)
+
+            Toggle("20-20-20 eye break reminder", isOn: $controller.settings.breakReminderEnabled)
+                .font(.caption)
+        }
+    }
+
+    private var footerSection: some View {
+        HStack {
+            if isPaused {
+                Button("Resume") {
+                    controller.resumeNow()
+                }
+                .controlSize(.small)
+            } else {
+                Button("Pause 1h") {
+                    controller.pauseForOneHour()
+                }
+                .controlSize(.small)
+            }
+
+            Spacer()
+
+            Text(String(format: "Sun %.1f°", controller.activeState.solarElevation))
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+
+            Spacer()
+
+            Button("Quit") {
+                onQuit()
+            }
+            .controlSize(.small)
+        }
+    }
+}
