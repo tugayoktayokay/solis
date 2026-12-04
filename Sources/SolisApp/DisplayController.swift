@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Foundation
+import ServiceManagement
 import SolisCore
 import UserNotifications
 
@@ -27,6 +28,8 @@ final class DisplayController: ObservableObject {
     @Published private(set) var frontmostAppName: String?
     @Published private(set) var frontmostBundleID: String?
     @Published private(set) var isPreviewing: Bool = false
+    @Published var launchAtLogin: Bool = false
+    @Published var launchAtLoginError: String?
 
     private let store: SettingsStore
     private let overlayEngine = OverlayEngine()
@@ -48,6 +51,7 @@ final class DisplayController: ObservableObject {
         let loaded = store.load()
         self.settings = loaded
         self.activeState = ScheduleEngine.evaluate(settings: loaded)
+        self.launchAtLogin = Self.readLaunchAtLogin()
 
         updateFrontmostApp()
         setupObservers()
@@ -172,6 +176,33 @@ final class DisplayController: ObservableObject {
     var isFrontmostAppExcluded: Bool {
         guard let bundleID = frontmostBundleID else { return false }
         return settings.excludedBundleIDs.contains(bundleID)
+    }
+
+    func refreshLaunchAtLoginState() {
+        launchAtLogin = Self.readLaunchAtLogin()
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        launchAtLoginError = nil
+        if #available(macOS 13.0, *) {
+            do {
+                if enabled {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+            } catch {
+                launchAtLoginError = L10n(language: settings.language).launchAtLoginMoveError
+            }
+        }
+        launchAtLogin = Self.readLaunchAtLogin()
+    }
+
+    private static func readLaunchAtLogin() -> Bool {
+        if #available(macOS 13.0, *) {
+            return SMAppService.mainApp.status == .enabled
+        }
+        return false
     }
 
     func shutdown() {

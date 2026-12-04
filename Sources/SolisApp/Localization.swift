@@ -46,6 +46,12 @@ struct L10n {
     var autoPauseApps: String { isTurkish ? "Tasarım/fotoğraf uygulamalarında duraklat" : "Auto-pause in design/photo apps" }
     var hideFromScreenshots: String { isTurkish ? "Ekran görüntüsünden gizle" : "Hide tint from screenshots" }
     var breakReminder: String { isTurkish ? "20-20-20 göz molası hatırlatıcısı" : "20-20-20 eye break reminder" }
+    var launchAtLogin: String { isTurkish ? "Başlangıçta çalıştır" : "Launch at login" }
+    var launchAtLoginMoveError: String {
+        isTurkish
+            ? "Girişte başlatma için Solis'i /Applications içine taşıyın."
+            : "Move Solis to /Applications to enable Launch at Login."
+    }
 
     func disableForApp(_ name: String) -> String {
         isTurkish ? "\(name) için kapat" : "Disable for \(name)"

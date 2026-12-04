@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if popover.isShown {
             popover.performClose(sender)
         } else {
+            controller.refreshLaunchAtLoginState()
             controller.refreshNow()
             let hostingController = NSHostingController(
                 rootView: PopoverView(controller: controller) { [weak self] in

@@ -403,6 +403,22 @@ struct PopoverView: View {
 
             Toggle(l10n.breakReminder, isOn: $controller.settings.breakReminderEnabled)
                 .font(.system(size: 11.5))
+
+            Toggle(
+                l10n.launchAtLogin,
+                isOn: Binding(
+                    get: { controller.launchAtLogin },
+                    set: { controller.setLaunchAtLogin($0) }
+                )
+            )
+            .font(.system(size: 11.5))
+
+            if let loginError = controller.launchAtLoginError {
+                Text(loginError)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
