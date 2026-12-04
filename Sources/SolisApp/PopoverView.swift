@@ -414,10 +414,19 @@ struct PopoverView: View {
             .font(.system(size: 11.5))
 
             if let loginError = controller.launchAtLoginError {
-                Text(loginError)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(loginError)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if controller.launchAtLoginRequiresApproval {
+                        Button(l10n.openLoginItems) {
+                            controller.openLoginItemsSettings()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
+                }
             }
         }
     }

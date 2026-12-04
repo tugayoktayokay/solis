@@ -29,6 +29,7 @@ final class DisplayController: ObservableObject {
     @Published private(set) var frontmostBundleID: String?
     @Published private(set) var isPreviewing: Bool = false
     @Published var launchAtLogin: Bool = false
+    @Published var launchAtLoginRequiresApproval: Bool = false
     @Published var launchAtLoginError: String?
 
     private let store: SettingsStore
@@ -180,22 +181,43 @@ final class DisplayController: ObservableObject {
 
     func refreshLaunchAtLoginState() {
         launchAtLogin = Self.readLaunchAtLogin()
+        if #available(macOS 13.0, *) {
+            launchAtLoginRequiresApproval = (SMAppService.mainApp.status == .requiresApproval)
+        }
+        if launchAtLogin {
+            launchAtLoginError = nil
+            launchAtLoginRequiresApproval = false
+        }
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
         launchAtLoginError = nil
+        launchAtLoginRequiresApproval = false
         if #available(macOS 13.0, *) {
             do {
                 if enabled {
                     try SMAppService.mainApp.register()
+                    if SMAppService.mainApp.status == .requiresApproval {
+                        launchAtLoginRequiresApproval = true
+                        launchAtLoginError = L10n(language: settings.language).launchAtLoginApprovalNeeded
+                    }
                 } else {
                     try SMAppService.mainApp.unregister()
                 }
             } catch {
-                launchAtLoginError = L10n(language: settings.language).launchAtLoginMoveError
+                let inApps = Bundle.main.bundleURL.path.hasPrefix("/Applications/")
+                launchAtLoginError = inApps
+                    ? error.localizedDescription
+                    : L10n(language: settings.language).launchAtLoginMoveError
             }
         }
         launchAtLogin = Self.readLaunchAtLogin()
+    }
+
+    func openLoginItemsSettings() {
+        if #available(macOS 13.0, *) {
+            SMAppService.openSystemSettingsLoginItems()
+        }
     }
 
     private static func readLaunchAtLogin() -> Bool {

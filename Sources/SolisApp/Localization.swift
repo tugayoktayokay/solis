@@ -52,6 +52,12 @@ struct L10n {
             ? "Girişte başlatma için Solis'i /Applications içine taşıyın."
             : "Move Solis to /Applications to enable Launch at Login."
     }
+    var launchAtLoginApprovalNeeded: String {
+        isTurkish
+            ? "Sistem Ayarları → Genel → Giriş Öğeleri'nden Solis'e izin verin."
+            : "Allow Solis in System Settings → General → Login Items."
+    }
+    var openLoginItems: String { isTurkish ? "Giriş Öğelerini Aç" : "Open Login Items" }
 
     func disableForApp(_ name: String) -> String {
         isTurkish ? "\(name) için kapat" : "Disable for \(name)"
