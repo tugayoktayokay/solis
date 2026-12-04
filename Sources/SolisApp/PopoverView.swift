@@ -34,6 +34,7 @@ struct PopoverView: View {
     private var mainSection: some View {
         VStack(alignment: .leading, spacing: 11) {
             headerSection
+            UpdateBannerView(isTurkish: l10n.isTurkish)
             Divider()
             modeSection
             sliderSection
@@ -100,6 +101,9 @@ struct PopoverView: View {
             Text(l10n.shortcutTip)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+
+            UpdateCheckButton(isTurkish: l10n.isTurkish)
+                .frame(maxWidth: .infinity)
 
             HStack {
                 Button {
