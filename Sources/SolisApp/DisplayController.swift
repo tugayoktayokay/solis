@@ -295,11 +295,14 @@ final class DisplayController: ObservableObject {
     }
 
     private func sendBreakNotification() {
+        let l10n = L10n(language: settings.language)
+        let title = l10n.breakTitle
+        let body = l10n.breakBody
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
             let content = UNMutableNotificationContent()
-            content.title = "Solis — 20-20-20 Eye Break"
-            content.body = "Look at something 20 feet (6m) away for 20 seconds to relax your eyes."
+            content.title = title
+            content.body = body
             let req = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
             UNUserNotificationCenter.current().add(req)
         }

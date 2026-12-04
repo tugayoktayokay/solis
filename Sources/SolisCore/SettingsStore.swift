@@ -1,8 +1,15 @@
 import Foundation
 
+public enum AppLanguage: String, Codable, CaseIterable, Sendable {
+    case system = "system"
+    case tr = "tr"
+    case en = "en"
+}
+
 public struct SolisSettings: Codable, Equatable, Sendable {
     public var mode: SolisMode
     public var backend: RenderBackend
+    public var language: AppLanguage
     public var dayKelvin: Double
     public var nightKelvin: Double
     public var dayDimming: Double
@@ -28,6 +35,7 @@ public struct SolisSettings: Codable, Equatable, Sendable {
     public init(
         mode: SolisMode = .auto,
         backend: RenderBackend = .overlay,
+        language: AppLanguage = .system,
         dayKelvin: Double = 6500,
         nightKelvin: Double = 3200,
         dayDimming: Double = 0.0,
@@ -44,6 +52,7 @@ public struct SolisSettings: Codable, Equatable, Sendable {
     ) {
         self.mode = mode
         self.backend = backend
+        self.language = language
         self.dayKelvin = dayKelvin
         self.nightKelvin = nightKelvin
         self.dayDimming = dayDimming
@@ -65,6 +74,7 @@ public struct SolisSettings: Codable, Equatable, Sendable {
         let d = SolisSettings()
         self.mode = try c.decodeIfPresent(SolisMode.self, forKey: .mode) ?? d.mode
         self.backend = try c.decodeIfPresent(RenderBackend.self, forKey: .backend) ?? d.backend
+        self.language = try c.decodeIfPresent(AppLanguage.self, forKey: .language) ?? d.language
         self.dayKelvin = try c.decodeIfPresent(Double.self, forKey: .dayKelvin) ?? d.dayKelvin
         self.nightKelvin = try c.decodeIfPresent(Double.self, forKey: .nightKelvin) ?? d.nightKelvin
         self.dayDimming = try c.decodeIfPresent(Double.self, forKey: .dayDimming) ?? d.dayDimming

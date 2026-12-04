@@ -122,4 +122,15 @@ final class SolisCoreTests: XCTestCase {
         XCTAssertEqual(activeState.phaseLabel, "Manual")
         XCTAssertEqual(activeState.kelvin, 2800, accuracy: 0.1)
     }
+
+    func testLanguageSettingPersistence() {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("settings.json")
+        let store = SettingsStore(fileURL: tmp)
+        let original = SolisSettings(language: .tr)
+        store.save(original)
+        XCTAssertEqual(store.load().language, .tr)
+        try? FileManager.default.removeItem(at: tmp.deletingLastPathComponent())
+    }
 }
