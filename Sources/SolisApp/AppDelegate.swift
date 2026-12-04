@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
     private let controller = DisplayController()
@@ -13,38 +13,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
             button.image = NSImage(systemSymbolName: "sun.horizon.fill", accessibilityDescription: "Solis")
-            button.action = #selector(togglePopover(_:))
+            button.action = #selector(handleStatusBarClick(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.target = self
+            button.toolTip = "Solis — Left-click: controls • Right-click: pause/resume"
         }
         statusItem = item
 
         popover.behavior = .transient
         popover.animates = true
-        let hostingController = NSHostingController(
-            rootView: PopoverView(controller: controller) { [weak self] in
-                self?.controller.shutdown()
-                NSApp.terminate(nil)
-            }
-        )
-        hostingController.sizingOptions = .preferredContentSize
-        popover.contentViewController = hostingController
+        popover.delegate = self
+        // Lazy SwiftUI hosting: contentViewController stays nil until opened to keep idle RAM minimal.
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         controller.shutdown()
     }
 
-    @objc private func togglePopover(_ sender: Any?) {
+    func popoverDidClose(_ notification: Notification) {
+        // Release SwiftUI hosting tree when closed so idle memory stays low.
+        popover.contentViewController = nil
+    }
+
+    @objc private func handleStatusBarClick(_ sender: Any?) {
+        guard let event = NSApp.currentEvent else {
+            togglePopover(sender)
+            return
+        }
+        if event.type == .rightMouseUp || event.modifierFlags.contains(.option) {
+            controller.toggleQuickPause()
+            updateStatusIcon()
+        } else {
+            togglePopover(sender)
+        }
+    }
+
+    private func updateStatusIcon() {
+        let paused = controller.settings.pausedUntil.map { $0 > Date() } ?? false
+        let off = controller.settings.mode == .off || paused
+        let symbol = off ? "sun.horizon" : "sun.horizon.fill"
+        statusItem?.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Solis")
+    }
+
+    private func togglePopover(_ sender: Any?) {
         guard let button = statusItem?.button else { return }
         if popover.isShown {
             popover.performClose(sender)
         } else {
             controller.refreshNow()
-            if let hosting = popover.contentViewController {
-                hosting.view.layoutSubtreeIfNeeded()
-                let fitting = hosting.view.fittingSize
-                popover.contentSize = NSSize(width: 310, height: max(fitting.height, 340))
-            }
+            let hostingController = NSHostingController(
+                rootView: PopoverView(controller: controller) { [weak self] in
+                    self?.controller.shutdown()
+                    NSApp.terminate(nil)
+                }
+            )
+            hostingController.sizingOptions = .preferredContentSize
+            popover.contentViewController = hostingController
+            hostingController.view.layoutSubtreeIfNeeded()
+            let fitting = hostingController.view.fittingSize
+            popover.contentSize = NSSize(width: 320, height: max(fitting.height, 360))
+
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()

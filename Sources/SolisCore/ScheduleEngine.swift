@@ -28,8 +28,12 @@ public struct TargetDisplayState: Equatable, Sendable {
 }
 
 public enum ScheduleEngine {
-    /// Computes the active color temperature and dimming based on current settings and time.
-    public static func evaluate(settings: SolisSettings, now: Date = Date()) -> TargetDisplayState {
+    /// Computes the active color temperature and dimming based on current settings, time, and active app.
+    public static func evaluate(
+        settings: SolisSettings,
+        now: Date = Date(),
+        frontmostBundleID: String? = nil
+    ) -> TargetDisplayState {
         let elevation = SolarCalculator.solarElevation(date: now, coordinates: settings.coordinates)
 
         if let pauseUntil = settings.pausedUntil, pauseUntil > now {
@@ -38,6 +42,17 @@ public enum ScheduleEngine {
                 dimming: 0.0,
                 solarElevation: elevation,
                 phaseLabel: "Paused"
+            )
+        }
+
+        if settings.appAwarePauseEnabled,
+           let bundleID = frontmostBundleID,
+           settings.excludedBundleIDs.contains(bundleID) {
+            return TargetDisplayState(
+                kelvin: ColorTemperature.maxKelvin,
+                dimming: 0.0,
+                solarElevation: elevation,
+                phaseLabel: "Color-True App"
             )
         }
 

@@ -13,19 +13,23 @@ struct PopoverView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 11) {
             headerSection
             Divider()
             modeSection
             sliderSection
             presetSection
+            if controller.connectedDisplays.count > 1 {
+                Divider()
+                displayToggleSection
+            }
             Divider()
             optionsSection
             Divider()
             footerSection
         }
         .padding(14)
-        .frame(width: 310)
+        .frame(width: 320)
         .fixedSize(horizontal: true, vertical: true)
     }
 
@@ -54,7 +58,7 @@ struct PopoverView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text("\(controller.connectedDisplayCount) disp")
+            Text("\(controller.connectedDisplays.count) disp")
                 .font(.caption2)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
@@ -74,9 +78,24 @@ struct PopoverView: View {
     }
 
     private var sliderSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 9) {
             if controller.settings.mode == .auto {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text("Daytime Warmth")
+                            .font(.caption)
+                        Spacer()
+                        Text(formatKelvin(controller.settings.dayKelvin))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: roundedBinding($controller.settings.dayKelvin, step: 100), in: 4500...6500)
+                        .onChange(of: controller.settings.dayKelvin) { _ in
+                            controller.preview(kelvin: controller.settings.dayKelvin, dimming: controller.settings.dayDimming)
+                        }
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         Text("Night Warmth")
                             .font(.caption)
@@ -87,11 +106,11 @@ struct PopoverView: View {
                     }
                     Slider(value: roundedBinding($controller.settings.nightKelvin, step: 100), in: 1800...6500)
                         .onChange(of: controller.settings.nightKelvin) { _ in
-                            controller.previewNightSettings()
+                            controller.preview(kelvin: controller.settings.nightKelvin, dimming: controller.settings.nightDimming)
                         }
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         Text("Night Dimming")
                             .font(.caption)
@@ -102,11 +121,11 @@ struct PopoverView: View {
                     }
                     Slider(value: roundedBinding($controller.settings.nightDimming, step: 0.02), in: 0...0.60)
                         .onChange(of: controller.settings.nightDimming) { _ in
-                            controller.previewNightSettings()
+                            controller.preview(kelvin: controller.settings.nightKelvin, dimming: controller.settings.nightDimming)
                         }
                 }
             } else {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         Text("Color Temperature")
                             .font(.caption)
@@ -119,7 +138,7 @@ struct PopoverView: View {
                         .disabled(controller.settings.mode == .off)
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         Text("Dimming")
                             .font(.caption)
@@ -137,14 +156,14 @@ struct PopoverView: View {
 
     private var presetSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Quick Presets")
+            Text("Profiles")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             HStack(spacing: 6) {
-                presetButton("Day", kelvin: 6500, dim: 0.0)
-                presetButton("Read", kelvin: 4200, dim: 0.05)
+                presetButton("True", kelvin: 6500, dim: 0.0)
+                presetButton("Code", kelvin: 4600, dim: 0.04)
                 presetButton("Sunset", kelvin: 3200, dim: 0.12)
-                presetButton("Candle", kelvin: 2000, dim: 0.25)
+                presetButton("Candle", kelvin: 1900, dim: 0.25)
             }
         }
     }
@@ -158,14 +177,53 @@ struct PopoverView: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var displayToggleSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Per-Display Filter")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                ForEach(controller.connectedDisplays) { disp in
+                    let enabled = controller.isDisplayEnabled(disp.id)
+                    Button {
+                        controller.toggleDisplay(disp.id)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: enabled ? "display" : "eye.slash")
+                            Text(disp.name)
+                                .lineLimit(1)
+                        }
+                        .font(.caption2)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(enabled ? .orange : .secondary)
+                    .controlSize(.small)
+                }
+            }
+        }
+    }
+
     private var optionsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 7) {
             Picker("Engine", selection: $controller.settings.backend) {
                 Text("Overlay (DisplayLink)").tag(RenderBackend.overlay)
                 Text("Hardware Gamma").tag(RenderBackend.gamma)
             }
             .pickerStyle(.menu)
             .font(.caption)
+
+            Toggle("Auto-pause in design/photo apps", isOn: $controller.settings.appAwarePauseEnabled)
+                .font(.caption)
+
+            if let appName = controller.frontmostAppName,
+               controller.settings.appAwarePauseEnabled {
+                Button(controller.isFrontmostAppExcluded ? "Re-enable in \(appName)" : "Disable for \(appName)") {
+                    controller.toggleFrontmostAppExclusion()
+                }
+                .buttonStyle(.link)
+                .font(.caption2)
+            }
 
             Toggle("Hide tint from screenshots", isOn: $controller.settings.hideFromScreenshots)
                 .font(.caption)

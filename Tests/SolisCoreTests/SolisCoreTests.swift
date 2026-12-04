@@ -97,4 +97,29 @@ final class SolisCoreTests: XCTestCase {
         XCTAssertEqual(loaded, original)
         try? FileManager.default.removeItem(at: tmp.deletingLastPathComponent())
     }
+
+    func testAppAwareColorTrueAutoPause() {
+        let settings = SolisSettings(
+            mode: .manual,
+            manualKelvin: 2800,
+            manualDimming: 0.20,
+            appAwarePauseEnabled: true,
+            excludedBundleIDs: ["com.figma.Desktop"]
+        )
+
+        let pausedState = ScheduleEngine.evaluate(
+            settings: settings,
+            frontmostBundleID: "com.figma.Desktop"
+        )
+        XCTAssertEqual(pausedState.phaseLabel, "Color-True App")
+        XCTAssertEqual(pausedState.kelvin, 6500, accuracy: 0.1)
+        XCTAssertEqual(pausedState.dimming, 0.0, accuracy: 0.001)
+
+        let activeState = ScheduleEngine.evaluate(
+            settings: settings,
+            frontmostBundleID: "com.googlecode.iterm2"
+        )
+        XCTAssertEqual(activeState.phaseLabel, "Manual")
+        XCTAssertEqual(activeState.kelvin, 2800, accuracy: 0.1)
+    }
 }

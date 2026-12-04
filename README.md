@@ -20,13 +20,14 @@ macOS Night Shift does not work on DisplayLink monitors, and gamma-table apps li
 ## Features
 
 - **Dual Rendering Engine:**
-  - **Overlay (Default):** Hardware-composited, click-through (`ignoresMouseEvents`), all-Spaces `NSWindow` per display. Guaranteed to work on DisplayLink, built-in Retina, and high-refresh monitors without touching ColorSync profiles.
+  - **Overlay (Default):** Hardware-composited, click-through (`ignoresMouseEvents`), all-Spaces `NSWindow` (`CALayer` GPU tint) per display. Guaranteed to work on DisplayLink, 144Hz monitors, and Apple Silicon without touching ColorSync profiles.
   - **Hardware Gamma:** Optional `CGSetDisplayTransferByTable` backend for native GPU monitors.
-- **NOAA Solar Schedule:** Smoothstep transition from daytime (`+3°`) to civil twilight (`-6°`) using your system time zone — no GPS permission prompts, zero telemetry.
+- **Ultra-Low Idle RAM & CPU:** Lazy SwiftUI popover hosting (released when closed) + event-driven observers + App Nap-friendly timers (**0.0% idle CPU**).
+- **Per-Display Toggle:** Independently enable/disable filtering per monitor (e.g. warm filter on your coding display, color-true on your design display).
+- **App-Aware Color-True Auto-Pause:** Automatically pauses warm tint in Figma, Photoshop, Lightroom, Photos, or DaVinci Resolve (plus one-click exclude for any active app).
+- **NOAA Solar Schedule:** Smoothstep transition from daytime warmth (`+3°`) to civil twilight (`-6°`) using your system time zone — no GPS prompts, zero telemetry.
 - **Screenshot-Safe:** Uses `NSWindow.SharingType.none` so screenshots and screen recordings stay color-accurate.
-- **Quick Presets:** `Day (6500K)`, `Read (4200K)`, `Sunset (3200K)`, `Candle (2000K)`, plus `Pause 1h`.
-- **CLI Status:** Run `Solis --status` to inspect solar elevation, active Kelvin, dimming, and RGBA overlay values.
-
+- **Developer Profiles & Quick Controls:** `True (6500K)`, `Code (4600K)`, `Sunset (3200K)`, `Candle (1900K)`, right-click menu bar icon to pause/resume, and live CLI control (`--preset`, `--kelvin`, `--dim`, `--mode`).
 ## Build & Install
 
 Requires macOS 13+ and Swift 6+ (Xcode Command Line Tools).

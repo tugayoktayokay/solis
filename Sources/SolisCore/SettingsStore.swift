@@ -12,7 +12,18 @@ public struct SolisSettings: Codable, Equatable, Sendable {
     public var coordinates: Coordinates
     public var hideFromScreenshots: Bool
     public var breakReminderEnabled: Bool
+    public var appAwarePauseEnabled: Bool
+    public var excludedBundleIDs: [String]
+    public var disabledDisplayIDs: [UInt32]
     public var pausedUntil: Date?
+
+    public static let defaultColorCriticalApps: [String] = [
+        "com.figma.Desktop",
+        "com.adobe.Photoshop",
+        "com.adobe.LightroomClassicCC7",
+        "com.apple.Photos",
+        "com.blackmagic-design.DaVinciResolve"
+    ]
 
     public init(
         mode: SolisMode = .auto,
@@ -21,11 +32,14 @@ public struct SolisSettings: Codable, Equatable, Sendable {
         nightKelvin: Double = 3200,
         dayDimming: Double = 0.0,
         nightDimming: Double = 0.12,
-        manualKelvin: Double = 3400,
-        manualDimming: Double = 0.10,
+        manualKelvin: Double = 4600,
+        manualDimming: Double = 0.05,
         coordinates: Coordinates = .fromCurrentTimeZone(),
         hideFromScreenshots: Bool = true,
         breakReminderEnabled: Bool = false,
+        appAwarePauseEnabled: Bool = true,
+        excludedBundleIDs: [String] = SolisSettings.defaultColorCriticalApps,
+        disabledDisplayIDs: [UInt32] = [],
         pausedUntil: Date? = nil
     ) {
         self.mode = mode
@@ -39,7 +53,31 @@ public struct SolisSettings: Codable, Equatable, Sendable {
         self.coordinates = coordinates
         self.hideFromScreenshots = hideFromScreenshots
         self.breakReminderEnabled = breakReminderEnabled
+        self.appAwarePauseEnabled = appAwarePauseEnabled
+        self.excludedBundleIDs = excludedBundleIDs
+        self.disabledDisplayIDs = disabledDisplayIDs
         self.pausedUntil = pausedUntil
+    }
+
+    // Backward-compatible decoding so older settings.json files migrate cleanly.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = SolisSettings()
+        self.mode = try c.decodeIfPresent(SolisMode.self, forKey: .mode) ?? d.mode
+        self.backend = try c.decodeIfPresent(RenderBackend.self, forKey: .backend) ?? d.backend
+        self.dayKelvin = try c.decodeIfPresent(Double.self, forKey: .dayKelvin) ?? d.dayKelvin
+        self.nightKelvin = try c.decodeIfPresent(Double.self, forKey: .nightKelvin) ?? d.nightKelvin
+        self.dayDimming = try c.decodeIfPresent(Double.self, forKey: .dayDimming) ?? d.dayDimming
+        self.nightDimming = try c.decodeIfPresent(Double.self, forKey: .nightDimming) ?? d.nightDimming
+        self.manualKelvin = try c.decodeIfPresent(Double.self, forKey: .manualKelvin) ?? d.manualKelvin
+        self.manualDimming = try c.decodeIfPresent(Double.self, forKey: .manualDimming) ?? d.manualDimming
+        self.coordinates = try c.decodeIfPresent(Coordinates.self, forKey: .coordinates) ?? d.coordinates
+        self.hideFromScreenshots = try c.decodeIfPresent(Bool.self, forKey: .hideFromScreenshots) ?? d.hideFromScreenshots
+        self.breakReminderEnabled = try c.decodeIfPresent(Bool.self, forKey: .breakReminderEnabled) ?? d.breakReminderEnabled
+        self.appAwarePauseEnabled = try c.decodeIfPresent(Bool.self, forKey: .appAwarePauseEnabled) ?? d.appAwarePauseEnabled
+        self.excludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .excludedBundleIDs) ?? d.excludedBundleIDs
+        self.disabledDisplayIDs = try c.decodeIfPresent([UInt32].self, forKey: .disabledDisplayIDs) ?? d.disabledDisplayIDs
+        self.pausedUntil = try c.decodeIfPresent(Date.self, forKey: .pausedUntil)
     }
 }
 

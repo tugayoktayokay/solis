@@ -9,10 +9,16 @@ final class OverlayEngine {
     private var windows: [CGDirectDisplayID: NSWindow] = [:]
     private var lastTint: OverlayTint = .clear
     private var hideFromScreenshots: Bool = true
+    private var disabledDisplayIDs: Set<CGDirectDisplayID> = []
 
-    func apply(tint: OverlayTint, hideFromScreenshots: Bool) {
+    func apply(
+        tint: OverlayTint,
+        hideFromScreenshots: Bool,
+        disabledDisplayIDs: Set<CGDirectDisplayID>
+    ) {
         self.lastTint = tint
         self.hideFromScreenshots = hideFromScreenshots
+        self.disabledDisplayIDs = disabledDisplayIDs
 
         if tint.alpha < 0.002 {
             hideAll()
@@ -22,9 +28,21 @@ final class OverlayEngine {
         let screens = NSScreen.screens
         var activeIDs = Set<CGDirectDisplayID>()
 
+        let cgColor = NSColor(
+            srgbRed: tint.red,
+            green: tint.green,
+            blue: tint.blue,
+            alpha: tint.alpha
+        ).cgColor
+
         for screen in screens {
-            guard let id = displayID(for: screen) else { continue }
+            guard let id = Self.displayID(for: screen) else { continue }
             activeIDs.insert(id)
+
+            if disabledDisplayIDs.contains(id) {
+                windows[id]?.orderOut(nil)
+                continue
+            }
 
             let win = windows[id] ?? createOverlayWindow(frame: screen.frame)
             windows[id] = win
@@ -33,13 +51,6 @@ final class OverlayEngine {
                 win.setFrame(screen.frame, display: true)
             }
             win.sharingType = hideFromScreenshots ? .none : .readOnly
-
-            let cgColor = NSColor(
-                srgbRed: tint.red,
-                green: tint.green,
-                blue: tint.blue,
-                alpha: tint.alpha
-            ).cgColor
 
             if let contentView = win.contentView {
                 contentView.wantsLayer = true
@@ -51,7 +62,6 @@ final class OverlayEngine {
             win.displayIfNeeded()
         }
 
-        // Clean up windows for disconnected displays.
         for (id, win) in windows where !activeIDs.contains(id) {
             win.orderOut(nil)
             windows.removeValue(forKey: id)
@@ -59,7 +69,11 @@ final class OverlayEngine {
     }
 
     func handleScreenChange() {
-        apply(tint: lastTint, hideFromScreenshots: hideFromScreenshots)
+        apply(
+            tint: lastTint,
+            hideFromScreenshots: hideFromScreenshots,
+            disabledDisplayIDs: disabledDisplayIDs
+        )
     }
 
     func hideAll() {
@@ -107,7 +121,7 @@ final class OverlayEngine {
         return win
     }
 
-    private func displayID(for screen: NSScreen) -> CGDirectDisplayID? {
+    static func displayID(for screen: NSScreen) -> CGDirectDisplayID? {
         (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)
             .map { CGDirectDisplayID($0.uint32Value) }
     }
